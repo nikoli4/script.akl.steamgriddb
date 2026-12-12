@@ -195,6 +195,50 @@ class SteamGridDB(Scraper):
             self._wait_for_API_request(5000)
             net.download_img(image_url, image_local_path)
         return image_local_path
+
+    def download_image_staged(self, image_url, image_local_path):
+        """Download to isolated staging with the existing retry delay."""
+        import os
+
+        destination = image_local_path.path_tr
+
+        if not os.path.isabs(destination):
+            raise ValueError(
+                "SteamGridDB requires a native staging path."
+            )
+
+        if os.path.lexists(destination):
+            raise FileExistsError(
+                "SteamGridDB staging destination already exists."
+            )
+
+        self._wait_for_API_request(100)
+
+        try:
+            return net.download_img_strict(
+                image_url,
+                image_local_path,
+                url_log='[asset URL hidden]'
+            )
+
+        except FileExistsError:
+            raise
+
+        except (OSError, ValueError):
+            if os.path.lexists(destination):
+                raise
+
+            logger.debug(
+                'Staged download failed. Retry after 5 seconds'
+            )
+
+            self._wait_for_API_request(5000)
+
+            return net.download_img_strict(
+                image_url,
+                image_local_path,
+                url_log='[asset URL hidden]'
+            )
            
     # --- Retrieve list of games ---
     def _search_candidates(self, search_term:str, platform:str, status_dic):
@@ -233,13 +277,15 @@ class SteamGridDB(Scraper):
         return title_str
 
     def _parse_metadata_year(self, json_data):
-        if not 'release_date' in json_data['data']: return None
+        release_dt = json_data['data'].get('release_date')
 
-        release_dt = json_data['data']['release_date']
-        if release_dt == '': return None
+        if release_dt is None or isinstance(release_dt, bool):
+            return None
 
-        dt_object = datetime.fromtimestamp(float(release_dt))
-        return dt_object.year
+        try:
+            return datetime.fromtimestamp(float(release_dt)).year
+        except (TypeError, ValueError, OverflowError, OSError):
+            return None
 
     # Get ALL available assets for game.
     # Cache all assets in the internal disk cache.

@@ -10,9 +10,6 @@
 /pytest.ini export-ignore
 /requirements.txt export-ignore
 
-# Original upstream artwork; Revival artwork is packaged instead.
-/media/icon.png export-ignore
-/media/fanart.jpg export-ignore
 
 # Development backups and temporary files.
 *.bak export-ignore

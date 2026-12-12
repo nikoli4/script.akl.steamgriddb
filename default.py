@@ -55,6 +55,12 @@ def run_plugin():
     
     if addon_args.get_command() == addons.AklAddonArguments.SCRAPE:
         run_scraper(addon_args)
+    elif addon_args.get_command() == addons.AklAddonArguments.SCRAPE_BULK:
+        from akl.bulk_provider import run_bulk_scraper_with_outcome
+        run_bulk_scraper_with_outcome(addon_args, SteamGridDB)
+    elif addon_args.args.cmd == "update-settings":
+        # Capabilities are statically declared in resources/settings.xml.
+        logger.info("SteamGridDB addon settings are already defined.")
     else:
         kodi.dialog_OK(text=addon_args.get_help())
             
